@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Annual Leave System</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-light: #3b82f6;
+      --primary-dark: #1e3a8a;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --bg: #f1f5f9;
+      --white: #ffffff;
+      --secondary: #f8fafc;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+    /* ── NAV ── */
+    nav { background: var(--primary); color: white; padding: 0 24px; display: flex; align-items: center; height: 56px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); gap: 0; }
+    .nav-brand { font-size: 17px; font-weight: 700; margin-right: 28px; white-space: nowrap; }
+    .nav-links { display: flex; gap: 2px; flex: 1; flex-wrap: wrap; }
+    .nav-links a { color: rgba(255,255,255,0.75); text-decoration: none; padding: 6px 13px; border-radius: 6px; cursor: pointer; transition: all 0.15s; font-size: 13.5px; }
+    .nav-links a:hover { color: white; background: rgba(255,255,255,0.12); }
+    .nav-links a.active { color: white; background: rgba(255,255,255,0.2); font-weight: 600; }
+    .nav-user { font-size: 12px; color: rgba(255,255,255,0.7); white-space: nowrap; }
+
+    /* ── MAIN ── */
+    main { max-width: 1300px; margin: 24px auto; padding: 0 24px; }
+
+    /* ── CARDS ── */
+    .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; margin-bottom: 20px; }
+    .card-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-header h2 { font-size: 15px; font-weight: 600; }
+    .card-body { padding: 20px; }
+
+    /* ── STATS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+    .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .stat-value { font-size: 30px; font-weight: 700; color: var(--primary); line-height: 1.1; }
+    .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── PROGRESS ── */
+    .progress-bar { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.4s; }
+    .progress-fill.warn { background: var(--warning); }
+    .progress-fill.danger { background: var(--danger); }
+
+    /* ── BADGES ── */
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; }
+    .badge-pending  { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+    .badge-rejected { background: #fee2e2; color: #991b1b; }
+    .badge-cancelled{ background: #f1f5f9; color: #64748b; }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 9px 14px; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; background: var(--secondary); border-bottom: 1px solid var(--border); }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    /* ── FORMS ── */
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input[type="text"], input[type="email"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 13.5px; color: var(--text); background: white; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+    textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-full { grid-column: 1 / -1; }
+    .form-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── BUTTONS ── */
+    .btn { display: inline-flex; align-items: center; gap: 5px; padding: 8px 15px; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary  { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn-primary:hover:not(:disabled)  { background: var(--primary-dark); }
+    .btn-success  { background: var(--success); color: white; }
+    .btn-success:hover:not(:disabled)  { background: #15803d; }
+    .btn-danger   { background: var(--danger); color: white; }
+    .btn-danger:hover:not(:disabled)   { background: #b91c1c; }
+    .btn-outline  { background: white; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover:not(:disabled)  { background: var(--secondary); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* ── ALERTS ── */
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+    .alert-error   { background: #fee2e2; color: #991b1b; border-left: 3px solid var(--danger); }
+    .alert-success { background: #d1fae5; color: #065f46; border-left: 3px solid var(--success); }
+    .alert-warning { background: #fef3c7; color: #92400e; border-left: 3px solid var(--warning); }
+    .alert-info    { background: #dbeafe; color: #1e40af; border-left: 3px solid var(--primary); }
+
+    /* ── MODAL ── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 300; }
+    .modal { background: white; border-radius: var(--radius); width: 520px; max-width: 96vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 48px rgba(0,0,0,0.25); }
+    .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-header h3 { font-size: 15px; font-weight: 700; }
+    .modal-body { padding: 20px; }
+    .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* ── CALENDAR ── */
+    .cal-wrapper { overflow-x: auto; }
+    .cal-table { border-collapse: collapse; width: 100%; min-width: 700px; }
+    .cal-table th { padding: 5px 3px; font-size: 11px; text-align: center; background: var(--primary); color: white; border: 1px solid rgba(255,255,255,0.1); font-weight: 600; min-width: 28px; }
+    .cal-table th.name-col { min-width: 130px; text-align: left; padding-left: 10px; }
+    .cal-table td { padding: 4px; border: 1px solid var(--border); height: 28px; text-align: center; font-size: 11px; }
+    .cal-table td.name-cell { text-align: left; padding: 4px 10px; font-size: 12.5px; font-weight: 500; background: var(--secondary); white-space: nowrap; }
+    .cal-cell-inner { width: 100%; height: 20px; border-radius: 3px; }
+    .cal-on-leave { }
+    .cal-weekend { background: #f5f5f5; }
+    .cal-bh { background: #f0fdf4; }
+    .cal-today-col th { outline: 2px solid var(--primary-light); outline-offset: -2px; }
+    .group-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+    /* ── MISC ── */
+    .view { display: none; }
+    .view.active { display: block; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; }
+    .loading { display: flex; align-items: center; justify-content: center; height: 100vh; flex-direction: column; gap: 14px; color: var(--text-muted); }
+    .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .section-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+    .days-display { font-size: 22px; font-weight: 700; color: var(--primary); padding: 10px 0 4px; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+
+    @media (max-width: 768px) {
+      nav { padding: 0 14px; }
+      main { padding: 0 14px; margin: 14px auto; }
+      .form-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .nav-brand { font-size: 15px; margin-right: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading" class="loading">
+  <div class="spinner"></div>
+  <div>Loading Annual Leave System…</div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <nav>
+    <div class="nav-brand" id="nav-brand">🏖️ Annual Leave</div>
+    <div class="nav-links" id="nav-links"></div>
+    <div class="nav-user" id="nav-user"></div>
+  </nav>
+  <main>
+
+    <!-- MY LEAVE -->
+    <div class="view" id="view-my-leave">
+      <div class="stats-grid" id="my-stats"></div>
+      <div class="card">
+        <div class="card-header">
+          <h2>My Leave Requests</h2>
+          <button class="btn btn-primary btn-sm" onclick="showView('book-leave')">+ Book Leave</button>
+        </div>
+        <div id="my-requests-table"><div class="empty-state">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- BOOK LEAVE -->
+    <div class="view" id="view-book-leave">
+      <div class="card" style="max-width:580px">
+        <div class="card-header"><h2>Book Annual Leave</h2></div>
+        <div class="card-body">
+          <div id="book-alert"></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Start Date</label>
+              <input type="date" id="start-date" onchange="onDatesChange()">
+            </div>
+            <div class="form-group">
+              <label>End Date</label>
+              <input type="date" id="end-date" onchange="onDatesChange()">
+            </div>
+          </div>
+          <div id="days-preview" style="display:none;margin-bottom:14px">
+            <div class="days-display" id="days-count">—</div>
+            <div style="font-size:12px;color:var(--text-muted)">working days (Mon–Fri, excl. bank holidays)</div>
+          </div>
+          <div id="validation-messages"></div>
+          <div class="form-group">
+            <label>Notes for your manager <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
+            <textarea id="book-notes" placeholder="e.g. family holiday, pre-booked flights…"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:4px">
+            <button class="btn btn-primary" id="submit-btn" onclick="submitLeaveRequest()" disabled>Submit Request</button>
+            <button class="btn btn-outline" onclick="showView('my-leave')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEAM CALENDAR -->
+    <div class="view" id="view-team-calendar">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="cal-heading">Team Calendar</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-outline btn-sm" onclick="changeCalMonth(-1)">◀ Prev</button>
+            <button class="btn btn-outline btn-sm" onclick="changeCalMonth(0)">Today</button>
+            <button class="btn btn-outline btn-sm" onclick="changeCalMonth(1)">Next ▶</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="calendar-container"><div class="empty-state">Loading…</div></div>
+          <div class="legend" id="cal-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN: PENDING APPROVALS -->
+    <div class="view" id="view-admin-approvals">
+      <div class="card">
+        <div class="card-header"><h2>Pending Leave Requests</h2></div>
+        <div id="approvals-table"><div class="empty-state">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- ADMIN: ALL REQUESTS -->
+    <div class="view" id="view-admin-all">
+      <div class="card">
+        <div class="card-header">
+          <h2>All Requests</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="filter-year" onchange="loadAdminAll()" style="width:auto;padding:6px 10px">
+              <option value="">All Years</option>
+            </select>
+            <select id="filter-status" onchange="loadAdminAll()" style="width:auto;padding:6px 10px">
+              <option value="">All Statuses</option>
+              <option>Pending</option><option>Approved</option>
+              <option>Rejected</option><option>Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div id="all-requests-table"><div class="empty-state">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- ADMIN: STAFF -->
+    <div class="view" id="view-admin-staff">
+      <div class="card">
+        <div class="card-header">
+          <h2>Manage Staff</h2>
+          <button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add Staff</button>
+        </div>
+        <div id="staff-table"><div class="empty-state">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- ADMIN: SETTINGS -->
+    <div class="view" id="view-admin-settings">
+      <div class="card" style="max-width:580px">
+        <div class="card-header"><h2>System Settings</h2></div>
+        <div class="card-body">
+          <div id="settings-alert"></div>
+          <div class="form-group">
+            <label>Organisation Name</label>
+            <input type="text" id="set-company" placeholder="e.g. Acme Ltd">
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Max staff off at once <span style="color:var(--text-muted);font-weight:400">(company-wide)</span></label>
+              <input type="number" id="set-max-off" min="1" max="50">
+              <div class="form-hint">Leave requests will be blocked if this limit would be exceeded on any day</div>
+            </div>
+            <div class="form-group">
+              <label>Minimum notice (days)</label>
+              <input type="number" id="set-notice" min="0" max="365">
+              <div class="form-hint">How far in advance staff must book leave</div>
+            </div>
+            <div class="form-group">
+              <label>Max consecutive working days</label>
+              <input type="number" id="set-consec" min="1" max="365">
+              <div class="form-hint">Maximum working days in a single request</div>
+            </div>
+            <div class="form-group">
+              <label>Block same-group clashes?</label>
+              <select id="set-group-clash">
+                <option value="1">Yes — no two people from same group off together</option>
+                <option value="0">No — allow same-group overlap</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIRST-RUN SETUP -->
+    <div class="view" id="view-setup">
+      <div style="max-width:600px;margin:40px auto">
+        <div class="card">
+          <div class="card-header"><h2>🚀 First-Time Setup</h2></div>
+          <div class="card-body">
+            <div id="setup-alert"></div>
+            <p style="color:var(--text-muted);margin-bottom:20px;line-height:1.6">
+              Welcome! This system stores data in three SharePoint Lists.
+              Enter your SharePoint site URL and click <strong>Create Lists</strong> to set everything up automatically.
+            </p>
+            <div class="form-group">
+              <label>SharePoint Site URL</label>
+              <input type="text" id="setup-url" placeholder="https://yourcompany.sharepoint.com/sites/yoursite">
+              <div class="form-hint">The root URL of your SharePoint site — not a page or document library URL</div>
+            </div>
+            <button class="btn btn-primary" onclick="runSetup()">Create Lists &amp; Continue →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: Review Request -->
+<div class="modal-overlay" id="modal-review" style="display:none" onclick="if(event.target===this)closeModal('modal-review')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Review Leave Request</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-review')">✕</button>
+    </div>
+    <div class="modal-body" id="review-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-review')">Cancel</button>
+      <button class="btn btn-danger" onclick="processRequest('Rejected')">Reject</button>
+      <button class="btn btn-success" onclick="processRequest('Approved')">Approve</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Staff -->
+<div class="modal-overlay" id="modal-staff" style="display:none" onclick="if(event.target===this)closeModal('modal-staff')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="staff-modal-title">Add Staff Member</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-staff')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="staff-alert"></div>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="s-name" placeholder="Jane Smith">
+      </div>
+      <div class="form-group">
+        <label>Email Address <span style="color:var(--text-muted);font-weight:400">(must match their SharePoint login)</span></label>
+        <input type="email" id="s-email" placeholder="jane@yourcompany.com">
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Group / Department</label>
+          <input type="text" id="s-group" placeholder="e.g. Sales, Admin, Ops">
+          <div class="form-hint">Group clash rule applies within the same group</div>
+        </div>
+        <div class="form-group">
+          <label>Leave Entitlement (days/year)</label>
+          <input type="number" id="s-entitlement" min="1" max="365" placeholder="25">
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+          <input type="checkbox" id="s-admin" style="width:auto;accent-color:var(--primary)">
+          Admin — can approve / reject requests
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-staff')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStaff()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  CONFIG
+// ════════════════════════════════════════════════════════════════
+
+// Auto-detect SharePoint site URL from current page path (e.g. /sites/mysite/...)
+// or fall back to saved value in localStorage.
+function detectSiteUrl() {
+  const saved = localStorage.getItem('al_site_url');
+  if (saved) return saved;
+  const m = window.location.pathname.match(/^(\/sites\/[^\/]+)/i);
+  if (m) return window.location.origin + m[1];
+  return '';
+}
+
+let SITE_URL = detectSiteUrl();
+
+const LIST_STAFF    = 'AL_Staff';
+const LIST_REQUESTS = 'AL_Requests';
+const LIST_SETTINGS = 'AL_Settings';
+
+// England & Wales bank holidays 2024–2027 (update annually)
+const BANK_HOLIDAYS = new Set([
+  '2024-01-01','2024-03-29','2024-04-01','2024-05-06','2024-05-27','2024-08-26','2024-12-25','2024-12-26',
+  '2025-01-01','2025-04-18','2025-04-21','2025-05-05','2025-05-26','2025-08-25','2025-12-25','2025-12-26',
+  '2026-01-01','2026-04-03','2026-04-06','2026-05-04','2026-05-25','2026-08-31','2026-12-25','2026-12-28',
+  '2027-01-01','2027-03-26','2027-03-29','2027-05-03','2027-05-31','2027-08-30','2027-12-27','2027-12-28',
+]);
+
+const GROUP_COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#14b8a6'];
+
+// ════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════
+let currentUser  = null;  // { id, name, email, group, entitlement, isAdmin }
+let allStaff     = [];
+let settings     = {};
+let settingsIds  = {};    // Title → SharePoint ID for update
+let calYear      = new Date().getFullYear();
+let calMonth     = new Date().getMonth();
+let reviewingId  = null;
+let editingStaffId = null;
+
+// ════════════════════════════════════════════════════════════════
+//  SHAREPOINT REST API
+// ════════════════════════════════════════════════════════════════
+
+async function spFetch(url, opts = {}) {
+  const resp = await fetch(url, {
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json;odata=verbose',
+      'Content-Type': 'application/json;odata=verbose',
+      ...opts.headers
+    },
+    ...opts
+  });
+  if (!resp.ok) {
+    let msg = `HTTP ${resp.status}`;
+    try { const j = await resp.json(); msg = j.error?.message?.value || msg; } catch {}
+    throw new Error(msg);
+  }
+  const text = await resp.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function getDigest() {
+  const d = await spFetch(`${SITE_URL}/_api/contextinfo`, { method: 'POST' });
+  return d.d.GetContextWebInformation.FormDigestValue;
+}
+
+// Get the ListItemEntityTypeFullName so metadata is always correct
+const _typeCache = {};
+async function getListType(listName) {
+  if (_typeCache[listName]) return _typeCache[listName];
+  const d = await spFetch(`${SITE_URL}/_api/web/lists/getbytitle('${encodeURIComponent(listName)}')?$select=ListItemEntityTypeFullName`);
+  _typeCache[listName] = d.d.ListItemEntityTypeFullName;
+  return _typeCache[listName];
+}
+
+async function getItems(listName, opts = {}) {
+  let url = `${SITE_URL}/_api/web/lists/getbytitle('${encodeURIComponent(listName)}')/items?$top=1000`;
+  if (opts.filter)  url += `&$filter=${encodeURIComponent(opts.filter)}`;
+  if (opts.select)  url += `&$select=${opts.select}`;
+  if (opts.orderby) url += `&$orderby=${opts.orderby}`;
+  const d = await spFetch(url);
+  return d.d.results;
+}
+
+async function addItem(listName, data) {
+  const digest = await getDigest();
+  const type   = await getListType(listName);
+  const url    = `${SITE_URL}/_api/web/lists/getbytitle('${encodeURIComponent(listName)}')/items`;
+  return spFetch(url, {
+    method: 'POST',
+    headers: { 'X-RequestDigest': digest },
+    body: JSON.stringify({ __metadata: { type }, ...data })
+  });
+}
+
+async function updateItem(listName, id, data) {
+  const digest = await getDigest();
+  const type   = await getListType(listName);
+  const url    = `${SITE_URL}/_api/web/lists/getbytitle('${encodeURIComponent(listName)}')/items(${id})`;
+  return spFetch(url, {
+    method: 'POST',
+    headers: {
+      'X-RequestDigest': digest,
+      'X-HTTP-Method':   'MERGE',
+      'If-Match':        '*'
+    },
+    body: JSON.stringify({ __metadata: { type }, ...data })
+  });
+}
+
+async function getCurrentSPUser() {
+  const d = await spFetch(`${SITE_URL}/_api/web/currentuser`);
+  return { name: d.d.Title, email: d.d.Email.toLowerCase() };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FIRST-RUN SETUP
+// ════════════════════════════════════════════════════════════════
+
+async function listExists(name) {
+  try { await spFetch(`${SITE_URL}/_api/web/lists/getbytitle('${encodeURIComponent(name)}')`); return true; }
+  catch { return false; }
+}
+
+async function createList(name, desc) {
+  const digest = await getDigest();
+  return spFetch(`${SITE_URL}/_api/web/lists`, {
+    method: 'POST',
+    headers: { 'X-RequestDigest': digest },
+    body: JSON.stringify({ __metadata: { type: 'SP.List' }, BaseTemplate: 100, Title: name, Description: desc })
+  });
+}
+
+async function addField(listName, xml) {
+  const digest = await getDigest();
+  return spFetch(`${SITE_URL}/_api/web/lists/getbytitle('${encodeURIComponent(listName)}')/fields/createfieldasxml`, {
+    method: 'POST',
+    headers: { 'X-RequestDigest': digest },
+    body: JSON.stringify({ parameters: { __metadata: { type: 'SP.XmlSchemaFieldCreationInformation' }, SchemaXml: xml, Options: 8 } })
+  });
+}
+
+async function runSetup() {
+  const url = document.getElementById('setup-url').value.trim().replace(/\/+$/, '');
+  if (!url) { alert('setup-alert', 'Please enter your SharePoint site URL.', 'error'); return; }
+  SITE_URL = url;
+  alert('setup-alert', 'Creating lists… this may take up to 30 seconds.', 'info');
+
+  try {
+    if (!await listExists(LIST_STAFF)) {
+      await createList(LIST_STAFF, 'Annual Leave - Staff records');
+      await addField(LIST_STAFF, '<Field Type="Text" DisplayName="Email" Name="Email" Required="TRUE"/>');
+      await addField(LIST_STAFF, '<Field Type="Text" DisplayName="StaffGroup" Name="StaffGroup"/>');
+      await addField(LIST_STAFF, '<Field Type="Number" DisplayName="Entitlement" Name="Entitlement"/>');
+      await addField(LIST_STAFF, '<Field Type="Boolean" DisplayName="IsAdmin" Name="IsAdmin"><Default>0</Default></Field>');
+      await addField(LIST_STAFF, '<Field Type="Boolean" DisplayName="Active" Name="Active"><Default>1</Default></Field>');
+    }
+
+    if (!await listExists(LIST_REQUESTS)) {
+      await createList(LIST_REQUESTS, 'Annual Leave - Leave requests');
+      await addField(LIST_REQUESTS, '<Field Type="Text"     DisplayName="StaffEmail"    Name="StaffEmail"    Required="TRUE"/>');
+      await addField(LIST_REQUESTS, '<Field Type="Text"     DisplayName="StaffName"     Name="StaffName"/>');
+      await addField(LIST_REQUESTS, '<Field Type="Text"     DisplayName="StaffGroup"    Name="StaffGroup"/>');
+      await addField(LIST_REQUESTS, '<Field Type="DateTime" DisplayName="StartDate"     Name="StartDate"     Format="DateOnly"/>');
+      await addField(LIST_REQUESTS, '<Field Type="DateTime" DisplayName="EndDate"       Name="EndDate"       Format="DateOnly"/>');
+      await addField(LIST_REQUESTS, '<Field Type="Number"   DisplayName="DaysRequested" Name="DaysRequested"/>');
+      await addField(LIST_REQUESTS, '<Field Type="Text"     DisplayName="Status"        Name="Status"/>');
+      await addField(LIST_REQUESTS, '<Field Type="Note"     DisplayName="Notes"         Name="Notes"/>');
+      await addField(LIST_REQUESTS, '<Field Type="Note"     DisplayName="AdminNotes"    Name="AdminNotes"/>');
+    }
+
+    if (!await listExists(LIST_SETTINGS)) {
+      await createList(LIST_SETTINGS, 'Annual Leave - System settings');
+      await addField(LIST_SETTINGS, '<Field Type="Text" DisplayName="SettingValue" Name="SettingValue"/>');
+      await addItem(LIST_SETTINGS, { Title: 'MaxStaffOff',   SettingValue: '2'  });
+      await addItem(LIST_SETTINGS, { Title: 'MinNoticeDays', SettingValue: '14' });
+      await addItem(LIST_SETTINGS, { Title: 'MaxConsecDays', SettingValue: '10' });
+      await addItem(LIST_SETTINGS, { Title: 'BlockGroupClash', SettingValue: '1' });
+      await addItem(LIST_SETTINGS, { Title: 'CompanyName',   SettingValue: 'Our Company' });
+    }
+
+    localStorage.setItem('al_site_url', SITE_URL);
+    alert('setup-alert', '✓ Setup complete! Reloading the page…', 'success');
+    setTimeout(() => location.reload(), 1800);
+  } catch (e) {
+    alert('setup-alert', `Setup failed: ${e.message}`, 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+
+async function init() {
+  if (!SITE_URL) {
+    show('setup'); hideLoading(); return;
+  }
+  try {
+    // Load settings
+    const sItems = await getItems(LIST_SETTINGS);
+    sItems.forEach(s => {
+      settings[s.Title]   = s.SettingValue;
+      settingsIds[s.Title] = s.Id;
+    });
+
+    // Brand
+    const companyName = settings.CompanyName || 'Annual Leave';
+    document.getElementById('nav-brand').textContent = '🏖️ ' + companyName;
+    document.title = companyName + ' — Annual Leave';
+
+    // Current user
+    const spUser = await getCurrentSPUser();
+
+    // Load staff
+    allStaff = await getItems(LIST_STAFF, { filter: 'Active eq 1', orderby: 'StaffGroup,Title' });
+
+    const me = allStaff.find(s => s.Email.toLowerCase() === spUser.email);
+    if (!me) {
+      // No staff records at all → first admin needs to be created
+      if (allStaff.length === 0) {
+        currentUser = { name: spUser.name, email: spUser.email, isAdmin: true, group: '', entitlement: 25, id: null };
+      } else {
+        hideLoading();
+        document.getElementById('loading').innerHTML = `
+          <div style="text-align:center;max-width:380px">
+            <div style="font-size:52px;margin-bottom:12px">⚠️</div>
+            <h2 style="margin-bottom:8px">Account not found</h2>
+            <p style="color:var(--text-muted);line-height:1.6">Your account (<strong>${spUser.email}</strong>) hasn't been added to the leave system. Please ask your administrator to add you.</p>
+          </div>`;
+        return;
+      }
+    } else {
+      currentUser = { id: me.Id, name: me.Title, email: me.Email.toLowerCase(), group: me.StaffGroup || '', entitlement: me.Entitlement || 25, isAdmin: !!me.IsAdmin };
+    }
+
+    hideLoading();
+    document.getElementById('nav-user').textContent = currentUser.name;
+    buildNav();
+    showView(currentUser.isAdmin && allStaff.length === 0 ? 'admin-staff' : 'my-leave');
+
+  } catch (e) {
+    hideLoading();
+    if (e.message.includes('404') || e.message.includes('does not exist') || e.message.includes('getbytitle')) {
+      showView('setup');
+    } else {
+      document.getElementById('loading').innerHTML = `
+        <div style="text-align:center;max-width:400px">
+          <div style="font-size:52px;margin-bottom:12px">❌</div>
+          <h2 style="margin-bottom:8px">Connection Error</h2>
+          <p style="color:var(--text-muted);margin-bottom:16px">${e.message}</p>
+          <button class="btn btn-primary" onclick="localStorage.removeItem('al_site_url');location.reload()">Reset Configuration</button>
+        </div>`;
+    }
+  }
+}
+
+function hideLoading() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+}
+
+// ════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════════════
+
+function buildNav() {
+  let html = `
+    <a onclick="showView('my-leave')"      id="nav-my-leave">My Leave</a>
+    <a onclick="showView('book-leave')"    id="nav-book-leave">Book Leave</a>
+    <a onclick="showView('team-calendar')" id="nav-team-calendar">Team Calendar</a>`;
+  if (currentUser.isAdmin) {
+    html += `
+      <a onclick="showView('admin-approvals')" id="nav-admin-approvals">Approvals</a>
+      <a onclick="showView('admin-all')"       id="nav-admin-all">All Requests</a>
+      <a onclick="showView('admin-staff')"     id="nav-admin-staff">Staff</a>
+      <a onclick="showView('admin-settings')"  id="nav-admin-settings">Settings</a>`;
+  }
+  document.getElementById('nav-links').innerHTML = html;
+}
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  const v = document.getElementById(`view-${name}`);
+  if (v) v.classList.add('active');
+  const n = document.getElementById(`nav-${name}`);
+  if (n) n.classList.add('active');
+  // Load data
+  const loaders = {
+    'my-leave':       loadMyLeave,
+    'book-leave':     initBookLeave,
+    'team-calendar':  renderCalendar,
+    'admin-approvals':loadAdminApprovals,
+    'admin-all':      loadAdminAll,
+    'admin-staff':    loadAdminStaff,
+    'admin-settings': loadSettingsForm,
+  };
+  if (loaders[name]) loaders[name]();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  DATE UTILS
+// ════════════════════════════════════════════════════════════════
+
+function ds(d) { // date → 'YYYY-MM-DD'
+  const x = new Date(d);
+  return x.toISOString().slice(0, 10);
+}
+function isWeekend(d) { const x = new Date(d); return x.getDay() === 0 || x.getDay() === 6; }
+function isBH(d)       { return BANK_HOLIDAYS.has(ds(d)); }
+function isWorkDay(d)  { return !isWeekend(d) && !isBH(d); }
+
+function workDays(start, end) {
+  let n = 0, d = new Date(start), e = new Date(end);
+  while (d <= e) { if (isWorkDay(d)) n++; d.setDate(d.getDate() + 1); }
+  return n;
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function addDays(date, n) { const d = new Date(date); d.setDate(d.getDate() + n); return d; }
+
+function getMinBookDate() {
+  const notice = parseInt(settings.MinNoticeDays || 14);
+  return ds(addDays(new Date(), notice));
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MY LEAVE
+// ════════════════════════════════════════════════════════════════
+
+async function loadMyLeave() {
+  const thisYear = new Date().getFullYear();
+  const reqs = await getItems(LIST_REQUESTS, {
+    filter: `StaffEmail eq '${currentUser.email}' and Status ne 'Cancelled'`,
+    orderby: 'StartDate desc'
+  });
+
+  const approved    = reqs.filter(r => r.Status === 'Approved' && new Date(r.StartDate).getFullYear() === thisYear);
+  const usedDays    = approved.reduce((s, r) => s + (r.DaysRequested || 0), 0);
+  const remaining   = currentUser.entitlement - usedDays;
+  const pct         = Math.min(100, Math.round((usedDays / currentUser.entitlement) * 100));
+  const fillClass   = pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : '';
+  const pendingCount= reqs.filter(r => r.Status === 'Pending').length;
+
+  document.getElementById('my-stats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Entitlement ${thisYear}</div>
+      <div class="stat-value">${currentUser.entitlement}</div>
+      <div class="stat-sub">days per year</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Days Used</div>
+      <div class="stat-value">${usedDays}</div>
+      <div class="stat-sub">
+        <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+        ${pct}% of entitlement
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Remaining</div>
+      <div class="stat-value" style="color:${remaining <= 3 ? 'var(--danger)' : remaining <= 7 ? 'var(--warning)' : 'var(--success)'}">${remaining}</div>
+      <div class="stat-sub">days available</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending Approval</div>
+      <div class="stat-value" style="color:var(--warning)">${pendingCount}</div>
+      <div class="stat-sub">request${pendingCount !== 1 ? 's' : ''} awaiting review</div>
+    </div>`;
+
+  if (reqs.length === 0) {
+    document.getElementById('my-requests-table').innerHTML = `<div class="empty-state">No leave requests yet. <a href="#" onclick="showView('book-leave');return false" style="color:var(--primary)">Book your first leave →</a></div>`;
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Dates</th><th>Days</th><th>Status</th><th>Notes / Admin Response</th><th></th>
+  </tr></thead><tbody>`;
+  for (const r of reqs) {
+    const canCancel = r.Status === 'Pending' || (r.Status === 'Approved' && new Date(r.StartDate) > addDays(new Date(), parseInt(settings.MinNoticeDays || 14)));
+    const note = r.AdminNotes ? `<em style="color:var(--text-muted)">"${r.AdminNotes}"</em>` : (r.Notes || '—');
+    html += `<tr>
+      <td><strong>${fmtDate(r.StartDate)}</strong> → ${fmtDate(r.EndDate)}</td>
+      <td>${r.DaysRequested}</td>
+      <td><span class="badge badge-${r.Status.toLowerCase()}">${r.Status}</span></td>
+      <td>${note}</td>
+      <td>${canCancel ? `<button class="btn btn-outline btn-sm" onclick="cancelRequest(${r.Id})">Cancel</button>` : ''}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('my-requests-table').innerHTML = html;
+}
+
+async function cancelRequest(id) {
+  if (!confirm('Cancel this leave request?')) return;
+  await updateItem(LIST_REQUESTS, id, { Status: 'Cancelled' });
+  loadMyLeave();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  BOOK LEAVE
+// ════════════════════════════════════════════════════════════════
+
+function initBookLeave() {
+  setEl('book-alert', '');
+  setEl('validation-messages', '');
+  document.getElementById('book-notes').value = '';
+  document.getElementById('days-preview').style.display = 'none';
+  document.getElementById('submit-btn').disabled = true;
+  const min = getMinBookDate();
+  document.getElementById('start-date').value = '';
+  document.getElementById('end-date').value   = '';
+  document.getElementById('start-date').min   = min;
+  document.getElementById('end-date').min     = min;
+}
+
+function onDatesChange() {
+  const s = document.getElementById('start-date').value;
+  const e = document.getElementById('end-date').value;
+  if (!s || !e) return;
+  if (e < s) { document.getElementById('end-date').value = s; return onDatesChange(); }
+  const days = workDays(s, e);
+  document.getElementById('days-count').textContent = `${days} working day${days !== 1 ? 's' : ''}`;
+  document.getElementById('days-preview').style.display = 'block';
+  validateBooking(s, e, days);
+}
+
+async function validateBooking(start, end, days) {
+  document.getElementById('submit-btn').disabled = true;
+  setEl('validation-messages', `<div class="alert alert-info">Checking availability…</div>`);
+
+  const errors = [], warnings = [];
+
+  // Rule 1 — notice period
+  const notice = parseInt(settings.MinNoticeDays || 14);
+  const today  = new Date(); today.setHours(0,0,0,0);
+  const diff   = Math.floor((new Date(start) - today) / 86400000);
+  if (diff < notice) errors.push(`Minimum ${notice} days' notice required — you've given ${diff} day${diff !== 1 ? 's' : ''}.`);
+
+  // Rule 2 — consecutive days
+  const maxC = parseInt(settings.MaxConsecDays || 10);
+  if (days > maxC) errors.push(`Maximum ${maxC} consecutive working days per request (you requested ${days}).`);
+
+  // Rule 3 — balance
+  const year    = new Date().getFullYear();
+  const myReqs  = await getItems(LIST_REQUESTS, { filter: `StaffEmail eq '${currentUser.email}' and Status eq 'Approved'` });
+  const usedDays = myReqs.filter(r => new Date(r.StartDate).getFullYear() === year).reduce((s, r) => s + (r.DaysRequested || 0), 0);
+  const remaining = currentUser.entitlement - usedDays;
+  if (days > remaining) errors.push(`Insufficient balance — you have ${remaining} day${remaining !== 1 ? 's' : ''} remaining but requested ${days}.`);
+
+  // Rule 4 — company cap & group clash (check each working day)
+  const maxOff = parseInt(settings.MaxStaffOff || 2);
+  const blockGroup = settings.BlockGroupClash !== '0';
+  const approved = await getItems(LIST_REQUESTS, { filter: `Status eq 'Approved'` });
+
+  const d = new Date(start), e2 = new Date(end);
+  let capHit = false, groupClash = null;
+  while (d <= e2) {
+    if (isWorkDay(d)) {
+      const dStr = ds(d);
+      const onDay = approved.filter(r => {
+        return dStr >= ds(r.StartDate) && dStr <= ds(r.EndDate) && r.StaffEmail !== currentUser.email;
+      });
+      if (onDay.length + 1 > maxOff && !capHit) {
+        capHit = true;
+        errors.push(`Company cap exceeded on ${fmtDate(d)}: maximum ${maxOff} staff off at once.`);
+      }
+      if (blockGroup && currentUser.group && !groupClash) {
+        const clash = onDay.find(r => r.StaffGroup === currentUser.group);
+        if (clash) { groupClash = clash; errors.push(`Group clash on ${fmtDate(d)}: ${clash.StaffName} (same group) already has approved leave.`); }
+      }
+    }
+    d.setDate(d.getDate() + 1);
+  }
+
+  if (errors.length === 0) {
+    setEl('validation-messages', `<div class="alert alert-success">✓ No conflicts — looks good!</div>`);
+    document.getElementById('submit-btn').disabled = false;
+  } else {
+    setEl('validation-messages', errors.map(e => `<div class="alert alert-error">✗ ${e}</div>`).join(''));
+  }
+}
+
+async function submitLeaveRequest() {
+  const start = document.getElementById('start-date').value;
+  const end   = document.getElementById('end-date').value;
+  const notes = document.getElementById('book-notes').value.trim();
+  if (!start || !end) return;
+
+  const days = workDays(start, end);
+  const btn  = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+
+  try {
+    await addItem(LIST_REQUESTS, {
+      Title:        `${currentUser.name} – ${fmtDate(start)}`,
+      StaffEmail:   currentUser.email,
+      StaffName:    currentUser.name,
+      StaffGroup:   currentUser.group || '',
+      StartDate:    start + 'T00:00:00Z',
+      EndDate:      end   + 'T00:00:00Z',
+      DaysRequested: days,
+      Status:       'Pending',
+      Notes:        notes,
+    });
+    setEl('book-alert', '✓ Leave request submitted — your manager will be notified.', 'success');
+    initBookLeave();
+  } catch (e) {
+    setEl('book-alert', `Failed to submit: ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Submit Request';
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TEAM CALENDAR
+// ════════════════════════════════════════════════════════════════
+
+function groupColor(group) {
+  if (!group) return GROUP_COLORS[0];
+  let h = 0; for (let i = 0; i < group.length; i++) h = (h * 31 + group.charCodeAt(i)) % GROUP_COLORS.length;
+  return GROUP_COLORS[h];
+}
+
+async function renderCalendar() {
+  const dim    = new Date(calYear, calMonth + 1, 0).getDate();
+  const today  = ds(new Date());
+  const mStart = `${calYear}-${String(calMonth+1).padStart(2,'0')}-01`;
+  const mEnd   = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(dim).padStart(2,'0')}`;
+
+  document.getElementById('cal-heading').textContent =
+    new Date(calYear, calMonth).toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+  document.getElementById('calendar-container').innerHTML = '<div class="empty-state">Loading…</div>';
+
+  const staff   = await getItems(LIST_STAFF,    { filter: 'Active eq 1', orderby: 'StaffGroup,Title' });
+  const reqs    = await getItems(LIST_REQUESTS, {
+    filter: `Status eq 'Approved' and StartDate le datetime'${mEnd}T23:59:59Z' and EndDate ge datetime'${mStart}T00:00:00Z'`
+  });
+
+  // Build leave map: email → Set<dateStr>
+  const lmap = {};
+  for (const r of reqs) {
+    const em = r.StaffEmail.toLowerCase();
+    if (!lmap[em]) lmap[em] = new Set();
+    const s = new Date(r.StartDate), e = new Date(r.EndDate);
+    const lo = new Date(Math.max(s, new Date(mStart)));
+    const hi = new Date(Math.min(e, new Date(mEnd)));
+    for (let d = new Date(lo); d <= hi; d.setDate(d.getDate()+1))
+      if (isWorkDay(d)) lmap[em].add(ds(d));
+  }
+
+  const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  let html = '<div class="cal-wrapper"><table class="cal-table"><thead><tr>';
+  html += '<th class="name-col">Staff</th>';
+  for (let d = 1; d <= dim; d++) {
+    const dt  = new Date(calYear, calMonth, d);
+    const dStr = ds(dt);
+    const we  = isWeekend(dt), bh = isBH(dt), isTd = dStr === today;
+    html += `<th style="${we||bh ? 'opacity:0.45;' : ''}${isTd ? 'background:#2563eb;' : ''}" title="${bh ? 'Bank Holiday' : DOW[dt.getDay()]}">
+      <div>${d}</div><div style="font-size:9px;font-weight:400">${bh ? 'BH' : DOW[dt.getDay()]}</div>
+    </th>`;
+  }
+  html += '</tr></thead><tbody>';
+
+  let lastGroup = null;
+  for (const s of staff) {
+    if (s.StaffGroup !== lastGroup) {
+      lastGroup = s.StaffGroup;
+      if (lastGroup) {
+        html += `<tr><td colspan="${dim+1}" style="padding:4px 10px;font-size:11px;font-weight:700;color:var(--text-muted);background:#f1f5f9;text-transform:uppercase;letter-spacing:0.06em">${lastGroup}</td></tr>`;
+      }
+    }
+    const color = groupColor(s.StaffGroup);
+    html += `<tr><td class="name-cell"><span class="group-dot" style="background:${color}"></span>${s.Title}</td>`;
+    for (let d = 1; d <= dim; d++) {
+      const dt   = new Date(calYear, calMonth, d);
+      const dStr = ds(dt);
+      const we   = isWeekend(dt), bh = isBH(dt);
+      const onL  = lmap[s.Email.toLowerCase()]?.has(dStr);
+      const isTd = dStr === today;
+      const bg   = onL ? `${color}55` : we||bh ? '#f8f8f8' : 'white';
+      html += `<td style="background:${bg};${isTd ? 'outline:2px solid var(--primary);outline-offset:-2px;' : ''}">${onL ? '●' : ''}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table></div>';
+  document.getElementById('calendar-container').innerHTML = html;
+
+  // Legend
+  const groups = [...new Set(staff.map(s => s.StaffGroup).filter(Boolean))];
+  document.getElementById('cal-legend').innerHTML = groups.map(g =>
+    `<div class="legend-item"><span class="group-dot" style="background:${groupColor(g)}"></span>${g}</div>`
+  ).join('') + `<div class="legend-item" style="margin-left:auto"><span style="margin-right:4px">●</span> Approved leave</div>`;
+}
+
+function changeCalMonth(delta) {
+  if (delta === 0) { calYear = new Date().getFullYear(); calMonth = new Date().getMonth(); }
+  else { calMonth += delta; if (calMonth > 11) { calMonth = 0; calYear++; } if (calMonth < 0) { calMonth = 11; calYear--; } }
+  renderCalendar();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ADMIN — APPROVALS
+// ════════════════════════════════════════════════════════════════
+
+async function loadAdminApprovals() {
+  const reqs = await getItems(LIST_REQUESTS, { filter: `Status eq 'Pending'`, orderby: 'Created asc' });
+  if (!reqs.length) { document.getElementById('approvals-table').innerHTML = '<div class="empty-state">No pending requests. 🎉</div>'; return; }
+
+  let html = `<table><thead><tr>
+    <th>Staff</th><th>Group</th><th>Dates</th><th>Days</th><th>Submitted</th><th>Notes</th><th>Action</th>
+  </tr></thead><tbody>`;
+  for (const r of reqs) {
+    html += `<tr>
+      <td><strong>${r.StaffName}</strong></td>
+      <td>${r.StaffGroup || '—'}</td>
+      <td>${fmtDate(r.StartDate)} → ${fmtDate(r.EndDate)}</td>
+      <td>${r.DaysRequested}</td>
+      <td>${fmtDate(r.Created)}</td>
+      <td>${r.Notes || '—'}</td>
+      <td><button class="btn btn-primary btn-sm" onclick="openReviewModal(${r.Id})">Review</button></td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('approvals-table').innerHTML = html;
+}
+
+async function openReviewModal(id) {
+  reviewingId = id;
+  const reqs    = await getItems(LIST_REQUESTS, { filter: `Id eq ${id}` });
+  if (!reqs.length) return;
+  const r = reqs[0];
+
+  const maxOff     = parseInt(settings.MaxStaffOff || 2);
+  const blockGroup = settings.BlockGroupClash !== '0';
+  const approved   = await getItems(LIST_REQUESTS, { filter: `Status eq 'Approved'` });
+
+  // Check conflicts
+  const conflicts = [];
+  const d = new Date(r.StartDate), e = new Date(r.EndDate);
+  while (d <= e) {
+    if (isWorkDay(d)) {
+      const dStr = ds(d);
+      const onDay = approved.filter(x => dStr >= ds(x.StartDate) && dStr <= ds(x.EndDate) && x.StaffEmail !== r.StaffEmail);
+      if (onDay.length + 1 > maxOff) conflicts.push(`Cap exceeded on ${fmtDate(d)}: ${onDay.length + 1}/${maxOff} max`);
+      if (blockGroup && r.StaffGroup) {
+        const gc = onDay.find(x => x.StaffGroup === r.StaffGroup);
+        if (gc) conflicts.push(`Group clash on ${fmtDate(d)} with ${gc.StaffName}`);
+      }
+    }
+    d.setDate(d.getDate()+1);
+  }
+
+  // Balance
+  const year      = new Date(r.StartDate).getFullYear();
+  const staffRec  = allStaff.find(s => s.Email.toLowerCase() === r.StaffEmail.toLowerCase());
+  const ent       = staffRec?.Entitlement || 25;
+  const used      = approved.filter(x => x.StaffEmail === r.StaffEmail && new Date(x.StartDate).getFullYear() === year)
+                             .reduce((s, x) => s + (x.DaysRequested || 0), 0);
+  const bal       = ent - used;
+
+  document.getElementById('review-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Staff</div><strong>${r.StaffName}</strong></div>
+      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Group</div>${r.StaffGroup || '—'}</div>
+      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Dates</div>${fmtDate(r.StartDate)} → ${fmtDate(r.EndDate)}</div>
+      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Days</div><strong>${r.DaysRequested}</strong></div>
+      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Balance (${year})</div>${bal} of ${ent} remaining after approval: <strong style="color:${bal - r.DaysRequested < 0 ? 'var(--danger)' : 'var(--success)'}">${bal - r.DaysRequested} left</strong></div>
+      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Staff Notes</div>${r.Notes || '—'}</div>
+    </div>
+    ${conflicts.length
+      ? `<div class="alert alert-warning">⚠ <strong>Conflicts:</strong><br>${conflicts.join('<br>')}</div>`
+      : `<div class="alert alert-success">✓ No rule violations detected.</div>`}
+    <div class="form-group">
+      <label>Response note <span style="color:var(--text-muted);font-weight:400">(optional — shown to staff)</span></label>
+      <textarea id="admin-note" placeholder="e.g. Approved. Have a great holiday! / Sorry, we need cover on these dates."></textarea>
+    </div>`;
+
+  document.getElementById('modal-review').style.display = 'flex';
+}
+
+async function processRequest(status) {
+  const note = document.getElementById('admin-note')?.value || '';
+  await updateItem(LIST_REQUESTS, reviewingId, { Status: status, AdminNotes: note });
+  closeModal('modal-review');
+  loadAdminApprovals();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ADMIN — ALL REQUESTS
+// ════════════════════════════════════════════════════════════════
+
+async function loadAdminAll() {
+  // Populate year filter on first load
+  const fy = document.getElementById('filter-year');
+  if (fy.options.length === 1) {
+    const y = new Date().getFullYear();
+    for (let i = y + 1; i >= y - 3; i--) {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = i;
+      if (i === y) o.selected = true;
+      fy.appendChild(o);
+    }
+  }
+
+  let filter = '';
+  const yr  = document.getElementById('filter-year').value;
+  const st  = document.getElementById('filter-status').value;
+  const parts = [];
+  if (yr) { const s = `${yr}-01-01T00:00:00Z`, e = `${yr}-12-31T23:59:59Z`; parts.push(`StartDate ge datetime'${s}' and StartDate le datetime'${e}'`); }
+  if (st) parts.push(`Status eq '${st}'`);
+  if (parts.length) filter = parts.join(' and ');
+
+  const reqs = await getItems(LIST_REQUESTS, { filter, orderby: 'StartDate desc' });
+  if (!reqs.length) { document.getElementById('all-requests-table').innerHTML = '<div class="empty-state">No requests found.</div>'; return; }
+
+  let html = `<table><thead><tr>
+    <th>Staff</th><th>Group</th><th>Dates</th><th>Days</th><th>Status</th><th>Admin Notes</th><th>Action</th>
+  </tr></thead><tbody>`;
+  for (const r of reqs) {
+    html += `<tr>
+      <td><strong>${r.StaffName}</strong></td>
+      <td>${r.StaffGroup || '—'}</td>
+      <td>${fmtDate(r.StartDate)} → ${fmtDate(r.EndDate)}</td>
+      <td>${r.DaysRequested}</td>
+      <td><span class="badge badge-${r.Status.toLowerCase()}">${r.Status}</span></td>
+      <td style="color:var(--text-muted);font-style:italic">${r.AdminNotes || '—'}</td>
+      <td>${r.Status === 'Pending' ? `<button class="btn btn-primary btn-sm" onclick="openReviewModal(${r.Id})">Review</button>` : ''}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('all-requests-table').innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ADMIN — STAFF
+// ════════════════════════════════════════════════════════════════
+
+async function loadAdminStaff() {
+  allStaff = await getItems(LIST_STAFF, { orderby: 'StaffGroup,Title' });
+  if (!allStaff.length) {
+    document.getElementById('staff-table').innerHTML = `
+      <div class="empty-state">No staff added yet.<br>
+      <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="openStaffModal()">Add First Staff Member</button></div>`;
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Name</th><th>Email</th><th>Group</th><th>Entitlement</th><th>Role</th><th>Status</th><th>Actions</th>
+  </tr></thead><tbody>`;
+  for (const s of allStaff) {
+    const color = groupColor(s.StaffGroup);
+    html += `<tr style="${!s.Active ? 'opacity:0.5' : ''}">
+      <td><strong>${s.Title}</strong></td>
+      <td style="color:var(--text-muted)">${s.Email}</td>
+      <td><span class="group-dot" style="background:${color}"></span>${s.StaffGroup || '—'}</td>
+      <td>${s.Entitlement || '—'} days</td>
+      <td>${s.IsAdmin ? '<span class="badge badge-approved">Admin</span>' : 'Staff'}</td>
+      <td>${s.Active !== false ? '<span class="badge badge-approved">Active</span>' : '<span class="badge badge-cancelled">Inactive</span>'}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-outline btn-sm" onclick="openStaffModal(${s.Id})">Edit</button>
+        ${s.Active !== false
+          ? `<button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="setStaffActive(${s.Id},false)">Deactivate</button>`
+          : `<button class="btn btn-outline btn-sm" onclick="setStaffActive(${s.Id},true)">Reactivate</button>`}
+      </td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('staff-table').innerHTML = html;
+}
+
+function openStaffModal(id) {
+  editingStaffId = id || null;
+  document.getElementById('staff-modal-title').textContent = id ? 'Edit Staff Member' : 'Add Staff Member';
+  document.getElementById('staff-alert').innerHTML = '';
+  if (id) {
+    const s = allStaff.find(x => x.Id === id);
+    if (s) {
+      document.getElementById('s-name').value = s.Title;
+      document.getElementById('s-email').value = s.Email;
+      document.getElementById('s-group').value = s.StaffGroup || '';
+      document.getElementById('s-entitlement').value = s.Entitlement || '';
+      document.getElementById('s-admin').checked = !!s.IsAdmin;
+    }
+  } else {
+    document.getElementById('s-name').value = '';
+    document.getElementById('s-email').value = '';
+    document.getElementById('s-group').value = '';
+    document.getElementById('s-entitlement').value = '';
+    document.getElementById('s-admin').checked = false;
+  }
+  document.getElementById('modal-staff').style.display = 'flex';
+}
+
+async function saveStaff() {
+  const name = document.getElementById('s-name').value.trim();
+  const email = document.getElementById('s-email').value.trim().toLowerCase();
+  const group = document.getElementById('s-group').value.trim();
+  const ent   = parseInt(document.getElementById('s-entitlement').value) || 25;
+  const admin = document.getElementById('s-admin').checked;
+
+  if (!name || !email) { setEl('staff-alert', 'Name and email are required.', 'error'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setEl('staff-alert', 'Please enter a valid email address.', 'error'); return; }
+
+  try {
+    if (editingStaffId) {
+      await updateItem(LIST_STAFF, editingStaffId, { Title: name, Email: email, StaffGroup: group, Entitlement: ent, IsAdmin: admin });
+    } else {
+      await addItem(LIST_STAFF, { Title: name, Email: email, StaffGroup: group, Entitlement: ent, IsAdmin: admin, Active: true });
+    }
+    closeModal('modal-staff');
+    loadAdminStaff();
+  } catch (e) {
+    setEl('staff-alert', `Failed to save: ${e.message}`, 'error');
+  }
+}
+
+async function setStaffActive(id, active) {
+  const action = active ? 'Reactivate' : 'Deactivate';
+  if (!confirm(`${action} this staff member?`)) return;
+  await updateItem(LIST_STAFF, id, { Active: active });
+  loadAdminStaff();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ADMIN — SETTINGS
+// ════════════════════════════════════════════════════════════════
+
+async function loadSettingsForm() {
+  const items = await getItems(LIST_SETTINGS);
+  items.forEach(s => { settings[s.Title] = s.SettingValue; settingsIds[s.Title] = s.Id; });
+  document.getElementById('set-company').value  = settings.CompanyName   || '';
+  document.getElementById('set-max-off').value  = settings.MaxStaffOff   || 2;
+  document.getElementById('set-notice').value   = settings.MinNoticeDays || 14;
+  document.getElementById('set-consec').value   = settings.MaxConsecDays || 10;
+  document.getElementById('set-group-clash').value = settings.BlockGroupClash || '1';
+}
+
+async function saveSettings() {
+  const vals = {
+    CompanyName:    document.getElementById('set-company').value.trim(),
+    MaxStaffOff:    document.getElementById('set-max-off').value,
+    MinNoticeDays:  document.getElementById('set-notice').value,
+    MaxConsecDays:  document.getElementById('set-consec').value,
+    BlockGroupClash:document.getElementById('set-group-clash').value,
+  };
+  try {
+    const items = await getItems(LIST_SETTINGS);
+    for (const [key, val] of Object.entries(vals)) {
+      const ex = items.find(s => s.Title === key);
+      if (ex) await updateItem(LIST_SETTINGS, ex.Id, { SettingValue: val });
+      else     await addItem(LIST_SETTINGS, { Title: key, SettingValue: val });
+      settings[key] = val;
+    }
+    document.getElementById('nav-brand').textContent = '🏖️ ' + (vals.CompanyName || 'Annual Leave');
+    setEl('settings-alert', '✓ Settings saved.', 'success');
+  } catch (e) {
+    setEl('settings-alert', `Failed to save: ${e.message}`, 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════════════
+
+function setEl(id, msg, type) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = msg
+    ? `<div class="alert alert-${type || 'info'}">${msg}</div>`
+    : '';
+}
+
+// Alias used in setup view
+function alert(id, msg, type) { setEl(id, msg, type); }
+
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function show(name) { showView(name); }
+
+// ════════════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
